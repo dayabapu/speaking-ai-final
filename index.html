@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <meta charset="UTF-8">
+  <title>मराठी बोलणारे AI</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@3.21.0/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8/dist/teachablemachine-image.min.js"></script>
+</head>
+
+<body style="text-align:center; font-family:Arial">
+
+  <h2>मराठी बोलणारे AI मॉडेल</h2>
+
+  <button onclick="start()">कॅमेरा सुरू करा</button>
+  <p id="status">प्रतीक्षा करा</p>
+
+  <div id="cam"></div>
+
+<script>
+  const MODEL_URL = "https://teachablemachine.withgoogle.com/models/pyAkC98Rj/";
+
+  let model, webcam;
+  let last = "";
+
+  async function start() {
+    document.getElementById("status").innerText = "मॉडेल लोड होत आहे...";
+
+    model = await tmImage.load(
+      MODEL_URL + "model.json",
+      MODEL_URL + "metadata.json"
+    );
+
+    webcam = new tmImage.Webcam(224, 224, true);
+    await webcam.setup();
+    await webcam.play();
+
+    document.getElementById("cam").appendChild(webcam.canvas);
+    document.getElementById("status").innerText = "मॉडेल तयार आहे";
+
+    window.requestAnimationFrame(loop);
+  }
+
+  async function loop() {
+    webcam.update();
+    const prediction = await model.predict(webcam.canvas);
+
+    let best = prediction[0];
+    for (let i = 1; i < prediction.length; i++) {
+      if (prediction[i].probability > best.probability) {
+        best = prediction[i];
+      }
+    }
+
+    if (best.probability > 0.9 && best.className !== last) {
+      speak(best.className);
+      last = best.className;
+    }
+
+    window.requestAnimationFrame(loop);
+  }
+
+  function speak(name) {
+    const msg = new SpeechSynthesisUtterance("हे " + name + " आहे");
+    msg.lang = "mr-IN";
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(msg);
+  }
+</script>
+
+</body>
+</html>
